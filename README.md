@@ -10,4 +10,4 @@ Three.js, Spark, Manrope and the SOMA skin assets are included under their own l
 
 The example recordings, body motion, camera trajectories and point clouds under `assets/nymeria` and `assets/supplement` are derived from the [Nymeria and NymeriaPlus datasets](https://github.com/facebookresearch/nymeria_dataset) by Meta, licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They were cropped, resampled and converted for display on this page, and some clips also show model outputs.
 
-Rendered indoor 3D scenes use [InteriorGS](https://github.com/manycore-research/InteriorGS) by SpatialVerse Research Team, Manycore Tech Inc. The 3D scene files are not included.
+Rendered 3D scenes come from the scene dataset of [Habitat-GS](https://github.com/zju3dv/habitat-gs) (Xia et al., 2026), which includes scenes from [InteriorGS](https://github.com/manycore-research/InteriorGS) by SpatialVerse Research Team, Manycore Tech Inc. The 3D scene files are not included.
