@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SeeMo — See as I Move, Move as I See</title>
+  <meta name="description" content="SeeMo predicts first-person video from human motion and recovers 3D movement from video. Explore a two-stage rollout and the NymeriaPlus results.">
+  <meta property="og:title" content="SeeMo · See as I Move, Move as I See">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script type="importmap">
+    {"imports":{"three":"./viewer/vendor/three/build/three.module.js","three/addons/":"./viewer/vendor/three/examples/jsm/","@sparkjsdev/spark":"./viewer/vendor/spark/dist/spark.module.js"}}
+  </script>
+  <script type="module" src="replay.js?v=5"></script>
+  <script type="module" src="viewer/nymeria.js?v=5"></script>
+  <script type="module" src="viewer/supplement.js?v=4"></script>
+</head>
+<body id="top">
+  <nav aria-label="Page">
+    <a class="brand" href="#top"><img src="assets/mark.svg?v=4" width="34" height="34" alt="">SeeMo</a>
+    <a href="#reconstruction">Video to motion</a>
+    <a href="#generation">Motion to video</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#demo">Applications</a>
+    <a href="#cite">BibTeX</a>
+  </nav>
+  <main>
+    <header>
+      <h1><span><em>See</em> as I Move,</span> <span><em>Move</em> as I See</span><small>World Modeling with Human Motion</small></h1>
+      <p class="authors"><a href="https://whwjdqls.github.io/" target="_blank" rel="noopener">Jungbin&nbsp;Cho</a><sup>1</sup>, <a href="https://minsu1206.github.io/" target="_blank" rel="noopener">Minsu&nbsp;Kim</a><sup>2</sup>, <a href="https://yh2371.github.io/" target="_blank" rel="noopener">Yiming&nbsp;Huang</a><sup>1</sup>, <a href="https://jihopark00.github.io/" target="_blank" rel="noopener">Jiho&nbsp;Park</a><sup>3,4</sup>, Sihaeng&nbsp;Lee<sup>5</sup>, Seung&nbsp;Hwan&nbsp;Kim<sup>5</sup>, Jinhyung&nbsp;Kim<sup>5</sup>, <a href="https://lingjie0206.github.io/" target="_blank" rel="noopener">Lingjie&nbsp;Liu</a><sup>1</sup></p>
+      <p class="affiliations"><span>¹ University of Pennsylvania</span> <span>² Yonsei University</span> <span>³ KAIST</span> <span>⁴ Carnegie Mellon University</span> <span>⁵ LG AI Research</span></p>
+      <div class="actions">
+        <button type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></svg>Paper (coming soon)</button>
+        <button type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Code (TBD)</button>
+        <a href="#reconstruction"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Interactive 3D</a>
+        <a href="#supplement"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>Videos</a>
+      </div>
+      <a class="teaser" href="assets/teaser.jpg" aria-label="Open the full-resolution teaser"><img fetchpriority="high" src="assets/teaser.jpg" alt="SeeMo links a first-person view and 3D motion as a person stands up, looks around and picks up a book."></a>
+      <p class="lead"><strong>SeeMo</strong> predicts what you’ll see as you move and reconstructs how you moved from a first-person video. A single model learns both directions by connecting a video generator and a 3D motion generator.</p>
+    </header>
+    <section class="article" id="reconstruction">
+      <div class="intro">
+        <div class="eyebrow">Interactive reconstruction</div>
+        <h2>Video to motion</h2>
+        <p>Watch the wearer’s movements from any angle. The blue surface shows SeeMo’s prediction. The orange skeleton shows ground truth in the same coordinates.</p>
+      </div>
+      <div class="clip-picker scenes" role="group" aria-label="Interactive recordings">
+        <button disabled data-scene="kitchen" aria-pressed="true">Kitchen</button>
+        <button disabled data-scene="boxing" aria-pressed="false">Boxing</button>
+        <button disabled data-scene="hall" aria-pressed="false">Hallway</button>
+        <button disabled data-scene="office" aria-pressed="false">Whiteboard</button>
+        <button disabled data-scene="living" aria-pressed="false">Pack a bag</button>
+        <button disabled data-scene="cards" aria-pressed="false">Play cards</button>
+        <button disabled data-scene="laundry" aria-pressed="false">Fold clothes</button>
+        <button disabled data-scene="raises" aria-pressed="false">Arm raises</button>
+        <button disabled data-scene="handoff" aria-pressed="false">Turn around</button>
+        <button disabled data-scene="drink" aria-pressed="false">Take a sip</button>
+        <button disabled data-scene="faucet" aria-pressed="false">Fill a glass</button>
+        <button disabled data-scene="exercise" aria-pressed="false">Stretch</button>
+      </div>
+      <div class="motion-view" id="interactive">
+        <div class="scene-switch">
+          <button disabled id="scene-prev" aria-label="Previous recording">←</button>
+          <select disabled id="scene-select" aria-label="Choose a recording"></select>
+          <button disabled id="scene-next" aria-label="Next recording">→</button>
+        </div>
+        <div class="motion-stage">
+          <div role="status" id="scene-loading" hidden></div>
+          <div id="motion-scene" aria-label="Interactive Nymeria point cloud, moving body and measured RGB camera"></div>
+          <div class="motion-options">
+            <button disabled id="motion-cloud" aria-pressed="true">Point cloud</button>
+            <button disabled id="motion-reset">Reset view</button>
+            <button id="expand" aria-label="Expand viewer" title="Expand viewer" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+          </div>
+          <video muted playsinline preload="auto" aria-label="Recorded egocentric input" id="recording"></video>
+        </div>
+        <div class="controls">
+          <button disabled id="motion-play">Play</button>
+          <input disabled type="range" id="motion-frame" min="0" max="96" value="0" aria-label="Recording frame">
+          <output id="motion-time">0.00 s</output>
+          <div class="pose-picker" role="group" aria-label="Displayed motion">
+            <button disabled id="overlay" aria-pressed="true">Overlay</button>
+            <button disabled id="prediction" aria-pressed="false">SeeMo</button>
+            <button disabled id="reference" aria-pressed="false">Ground truth</button>
+          </div>
+        </div>
+      </div>
+      <p id="motion-hint" role="status">Loading the reconstruction…</p>
+      <details class="info"><summary>About the camera and point cloud</summary><p>The screen in the scene follows the measured camera. The surrounding points come from a crop of the original Nymeria SLAM scan. We estimate their colors from the recording. Only the video and body shape go into SeeMo.</p></details>
+      <div id="supplement"></div>
+      <div class="reel poses" data-reel="poses" role="group" aria-label="From pixels to poses">
+        <div class="reel-heading"><h3>From pixels to poses</h3>
+          <div class="switch"><button class="prev" aria-label="Previous example">←</button><output></output><button class="next" aria-label="Next example">→</button></div>
+        </div>
+        <p>Compare the recorded and predicted joints frame by frame. Both motions share the same world coordinates.</p>
+        <div class="film">
+          <div class="labels"><span>First-person video</span><span>Ground truth</span><span>SeeMo</span><span>Overlay</span></div>
+          <video muted loop playsinline controls preload="none" poster="assets/supplement/reconstruction-4.jpg?v=4" src="assets/supplement/reconstruction-4.mp4?v=4" aria-label="From pixels to poses"></video>
+        </div>
+        <div class="transport" hidden>
+          <button class="toggle" aria-label="Play">Play</button>
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
+          <span class="clock"></span>
+          <button class="enlarge" aria-label="Expand clip"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        </div>
+      </div>
+      <div class="reel baselines" data-reel="baselines" role="group" aria-label="Where does each model make mistakes?">
+        <div class="reel-heading"><h3>Where does each model make mistakes?</h3>
+          <div class="switch"><button class="prev" aria-label="Previous example">←</button><output></output><button class="next" aria-label="Next example">→</button></div>
+        </div>
+        <p>Red marks larger joint errors relative to the pelvis. Camera inputs use the ground-truth trajectory. All methods receive the wearer’s body shape.</p>
+        <div class="film">
+          <div class="labels"><span>Input video</span><span>Ground truth</span><span>SeeMo · video</span><span>UniEgoMotion · video</span><span>UniEgoMotion · video + camera</span><span>UniEgoMotion · camera</span><span>EgoAllo · camera</span><span>EgoEgo · camera</span></div>
+          <video muted loop playsinline controls preload="none" poster="assets/supplement/reconstruction-1.jpg?v=4" src="assets/supplement/reconstruction-1.mp4?v=4" aria-label="Where does each model make mistakes?"></video>
+        </div>
+        <div class="transport" hidden>
+          <button class="toggle" aria-label="Play">Play</button>
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
+          <span class="clock"></span>
+          <button class="enlarge" aria-label="Expand clip"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        </div>
+      </div>
+      <div class="scale">0 <i></i> 30+ cm <span>Pelvis-relative joint error</span></div>
+    </section>
+    <section class="article" id="generation">
+      <div class="intro">
+        <div class="eyebrow">Controlled generation</div>
+        <h2>Motion to video</h2>
+        <p>Start from one image and a sequence of 3D poses. SeeMo predicts the wearer’s changing view, including when the hands enter the frame.</p>
+      </div>
+      <div class="reel generation" data-reel="generation" role="group" aria-label="Follow the movement">
+        <div class="reel-heading"><h3>Follow the movement</h3>
+          <div class="switch"><button class="prev" aria-label="Previous example">←</button><output></output><button class="next" aria-label="Next example">→</button></div>
+        </div>
+        <p>Watch how the hands in the generated video follow the wrists in the input motion. No caption was provided.</p>
+        <div class="film">
+          <div class="labels"><span>Input motion</span><span>Recorded video</span><span>SeeMo</span></div>
+          <video muted loop playsinline controls preload="none" poster="assets/nymeria/m2v01.jpg?v=4" src="assets/nymeria/m2v01.mp4?v=4" aria-label="Follow the movement"></video>
+        </div>
+        <div class="transport" hidden>
+          <button class="toggle" aria-label="Play">Play</button>
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
+          <span class="clock"></span>
+          <button class="enlarge" aria-label="Expand clip"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section class="article" id="method">
+      <div class="intro">
+        <div class="eyebrow">Architecture</div>
+        <h2>How SeeMo works</h2>
+        <p>When you sit down, the table rises in your field of view. That same change in perspective can reveal that you sat down, even if your legs never enter the frame.</p>
+      </div>
+      <a href="assets/method.png"><img class="method" src="assets/method.png" loading="lazy" alt="SeeMo architecture. Seven Visuomotor Bridges connect the frozen Cosmos3-Edge video generator and motion generator through temporally aligned joint attention. Open full-size figure."></a>
+      <p>We adapt Cosmos3-Edge to first-person video and pretrain a motion generator on BONES-SEED and NymeriaPlus. We then freeze both generators and train seven <strong>Visuomotor Bridges</strong> to exchange information through joint attention.</p>
+      <p><strong>Temporally Local Grouped Attention</strong> pairs the first video latent with the first pose, then each subsequent latent with four motion frames. Each group attends locally while the generators handle longer sequences. In the paper’s attention benchmark, this runs 3.59× faster than dense masked attention.</p>
+    </section>
+    <section class="article" id="results">
+      <div class="intro">
+        <div class="eyebrow">NymeriaPlus</div>
+        <h2>Results</h2>
+        <p>We evaluated 11,677 clips from 71 held-out recordings. Each clip contains 97 frames at 20 fps. Lower scores are better in both tables.</p>
+      </div>
+      <div class="tables">
+        <table>
+          <caption>3D motion reconstruction</caption>
+          <thead><tr><th>Method and input</th><th>PA-MPJPE</th></tr></thead>
+          <tbody>
+            <tr><td>UniEgoMotion · video + true camera</td><td>6.34 cm</td></tr>
+            <tr><td>SeeMo · video</td><td>5.92 cm</td></tr>
+            <tr><td>SeeMo · video + text</td><td>4.81 cm</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <caption>Motion-conditioned video</caption>
+          <thead><tr><th>Method</th><th>FVD</th></tr></thead>
+          <tbody>
+            <tr><td>Cosmos3-Edge fine-tune</td><td>78.00</td></tr>
+            <tr><td>EgoControl</td><td>57.66</td></tr>
+            <tr><td>SeeMo</td><td>41.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Reconstructing motion with and without text</h3>
+      <p>SeeMo reduces local joint error by <strong>6.6%</strong> compared with UniEgoMotion using ground-truth cameras. PA-MPJPE aligns each frame before measuring pose error. UniEgoMotion still estimates global position more accurately with those cameras.</p>
+      <a href="assets/resolve_ambiguity.jpg"><img class="method example" loading="lazy" src="assets/resolve_ambiguity.jpg" alt="In the first example the video-only prediction sits, while the prediction with a caption stands and reaches as in the reference."></a>
+      <p class="note">In the top row, only the wearer’s arm is visible. Adding a caption corrects the seated prediction in red to a standing reach in green, closer to the recorded pose in blue.</p>
+      <h3>Generating the wearer’s view</h3>
+      <p>For video generation, SeeMo reduces Fréchet Video Distance (FVD) by <strong>28.9%</strong> relative to EgoControl. The wearer’s poses alone cannot tell us how other people will move or what lies outside the initial view.</p>
+      <a href="assets/video_qualitative.jpg"><img class="method example" loading="lazy" src="assets/video_qualitative.jpg" alt="Recorded frames, EgoControl and SeeMo outputs above the input poses. Red boxes identify hand-motion errors in EgoControl."></a>
+      <p class="note">Both models receive the same starting image and body motion. Compare the hands with the poses along the bottom. Red boxes highlight mismatches in EgoControl.</p>
+    </section>
+    <section class="article" id="demo">
+      <div class="intro">
+        <div class="eyebrow">Application</div>
+        <h2>Video-guided motion generation</h2>
+        <p>Tell SeeMo to walk forward and then sit down. It generates a first-person video, reconstructs the motion and moves a virtual head camera through the room. The last rendered frame starts the next action.</p>
+      </div>
+      <div id="player">
+        <div class="views">
+          <div id="room">
+            <div id="scene"></div>
+            <video id="fallback" controls playsinline preload="none" hidden src="assets/rollout-overview.mp4" poster="assets/rollout-overview.jpg"></video>
+            <button id="load">Explore in 3D</button>
+            <div id="options" hidden>
+              <button id="mode" aria-pressed="false">Skeleton</button>
+              <button id="reset">Reset view</button>
+            </div>
+          </div>
+          <div id="feeds">
+            <figure><canvas width="256" height="256" aria-label="Generated first-person video"></canvas><figcaption>Generated video</figcaption></figure>
+            <figure><canvas width="256" height="256" aria-label="Scene rendered from the reconstructed head pose"></canvas><figcaption>Head camera replay</figcaption></figure>
+          </div>
+        </div>
+        <video id="video" muted playsinline preload="auto" hidden></video>
+        <div class="controls">
+          <button id="play" disabled>Play</button>
+          <input id="seek" type="range" min="0" max="193" value="0" aria-label="Replay frame" disabled>
+          <output id="time">0.00 s</output>
+          <button id="walk" aria-pressed="true" disabled>Walk</button>
+          <button id="sit" aria-pressed="false" disabled>Sit</button>
+        </div>
+      </div>
+      <p id="status" role="status">Use Play to compare the two camera views, or watch the recorded walk.</p>
+      <div class="reel rollout" data-reel="rollout" role="group" aria-label="More scenes">
+        <div class="reel-heading"><h3>More scenes</h3>
+          <div class="switch"><button class="prev" aria-label="Previous example">←</button><output></output><button class="next" aria-label="Next example">→</button></div>
+        </div>
+        <p>Follow the prompt, generated view and reconstructed movement as each action unfolds in a 3D Gaussian splat scene.</p>
+        <div class="film">
+          <div class="labels"></div>
+          <video muted loop playsinline controls preload="none" poster="assets/supplement/rollout-1.jpg?v=4" src="assets/supplement/rollout-1.mp4?v=4" aria-label="More scenes"></video>
+        </div>
+        <div class="transport" hidden>
+          <button class="toggle" aria-label="Play">Play</button>
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
+          <span class="clock"></span>
+          <button class="enlarge" aria-label="Expand clip"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <section id="cite" class="article">
+      <h2>Citation</h2>
+      <button id="copy">Copy BibTeX</button>
+      <pre id="citation">@misc{seemo,
+  title = {See as I Move, Move as I See: World Modeling with Human Motion},
+  author = {Cho, Jungbin and Kim, Minsu and Huang, Yiming and Park, Jiho and
+    Lee, Sihaeng and Kim, Seung Hwan and Kim, Jinhyung and Liu, Lingjie}
+}</pre>
+    </section>
+  </main>
+  <footer><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
