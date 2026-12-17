@@ -9,8 +9,7 @@ const collections = {
     ['nymeria/m2v01', 'Pour coffee'], ['nymeria/m2v04', 'Fold a towel'],
     ['nymeria/m2v13', 'Move a chair'], ['nymeria/m2v14', 'Slice a tomato'],
     ...group('generation', ['Doorway', 'Closet', 'Hallway', 'Living room', 'Window', 'Whiteboard'])
-  ],
-  rollout: group('rollout', ['Walk and stretch', 'Living room', 'Walk and wave', 'Lounge'])
+  ]
 };
 
 // Keep the labels and playback controls in the enlarged view, including on iOS.
@@ -38,6 +37,8 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeView?.();
 });
 expandable(document.getElementById('interactive'), document.getElementById('expand'));
+
+expandable(document.getElementById('flow'), document.getElementById('flow-expand'));
 
 const narrow = matchMedia('(max-width: 600px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');

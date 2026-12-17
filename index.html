@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SeeMo — See as I Move, Move as I See</title>
-  <meta name="description" content="SeeMo predicts first-person video from human motion and recovers 3D movement from video. Explore a two-stage rollout and the NymeriaPlus results.">
+  <meta name="description" content="SeeMo predicts first-person video from 3D motion and reconstructs full-body motion without camera trajectories. Only the bridges between two frozen generators are trained.">
+  <meta property="og:image" content="https://lgai-research.github.io/SeeMo/assets/teaser.jpg">
   <meta property="og:title" content="SeeMo · See as I Move, Move as I See">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script type="importmap">
-    {"imports":{"three":"./viewer/vendor/three/build/three.module.js","three/addons/":"./viewer/vendor/three/examples/jsm/","@sparkjsdev/spark":"./viewer/vendor/spark/dist/spark.module.js"}}
+    {"imports":{"three":"./viewer/vendor/three/build/three.module.js","three/addons/":"./viewer/vendor/three/examples/jsm/"}}
   </script>
-  <script type="module" src="replay.js?v=5"></script>
+  <script type="module" src="replay.js?v=6"></script>
   <script type="module" src="viewer/nymeria.js?v=5"></script>
-  <script type="module" src="viewer/supplement.js?v=4"></script>
+  <script type="module" src="viewer/supplement.js?v=6"></script>
 </head>
 <body id="top">
   <nav aria-label="Page">
@@ -31,6 +32,7 @@
       <h1><span><em>See</em> as I Move,</span> <span><em>Move</em> as I See</span><small>World Modeling with Human Motion</small></h1>
       <p class="authors"><a href="https://whwjdqls.github.io/" target="_blank" rel="noopener">Jungbin&nbsp;Cho</a><sup>1</sup>, <a href="https://minsu1206.github.io/" target="_blank" rel="noopener">Minsu&nbsp;Kim</a><sup>2</sup>, <a href="https://yh2371.github.io/" target="_blank" rel="noopener">Yiming&nbsp;Huang</a><sup>1</sup>, <a href="https://jihopark00.github.io/" target="_blank" rel="noopener">Jiho&nbsp;Park</a><sup>3,4</sup>, Sihaeng&nbsp;Lee<sup>5</sup>, Seung&nbsp;Hwan&nbsp;Kim<sup>5</sup>, Jinhyung&nbsp;Kim<sup>5</sup>, <a href="https://lingjie0206.github.io/" target="_blank" rel="noopener">Lingjie&nbsp;Liu</a><sup>1</sup></p>
       <p class="affiliations"><span>¹ University of Pennsylvania</span> <span>² Yonsei University</span> <span>³ KAIST</span> <span>⁴ Carnegie Mellon University</span> <span>⁵ LG AI Research</span></p>
+      <p class="lead"><strong>SeeMo</strong> predicts what you’ll see from how you move and reconstructs how you moved from what you saw. We freeze a video generator and a 3D motion generator, then train <a href="#method">only the bridges between them</a> to do both tasks.</p>
       <div class="actions">
         <button type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></svg>Paper (coming soon)</button>
         <button type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Code (TBD)</button>
@@ -38,13 +40,32 @@
         <a href="#supplement"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>Videos</a>
       </div>
       <a class="teaser" href="assets/teaser.jpg" aria-label="Open the full-resolution teaser"><img fetchpriority="high" src="assets/teaser.jpg" alt="SeeMo links a first-person view and 3D motion as a person stands up, looks around and picks up a book."></a>
-      <p class="lead"><strong>SeeMo</strong> predicts what you’ll see as you move and reconstructs how you moved from a first-person video. A single model learns both directions by connecting a video generator and a 3D motion generator.</p>
+      <div class="highlights" role="group" aria-label="Explore what SeeMo does">
+        <section>
+          <h2>Motion → video</h2>
+          <p>Give SeeMo a starting image and a sequence of 3D poses. It predicts how the scene will look as you move.</p>
+          <a href="#generation">Watch the generated view <span aria-hidden="true">↓</span></a>
+        </section>
+        <section>
+          <h2>Video → motion</h2>
+          <p>From first-person video and body shape, SeeMo reconstructs your full-body movement without a camera trajectory.</p>
+          <a href="#reconstruction">Explore the motion in 3D <span aria-hidden="true">↓</span></a>
+        </section>
+        <section id="flexible-inference">
+          <h2>Flexible inference</h2>
+          <p>Without retraining, SeeMo can use a caption to clarify a pose or generate a sequence of actions from an image and prompts.</p>
+          <div class="inference-links">
+            <a href="#language">Video + text → motion <span aria-hidden="true">↓</span></a>
+            <a href="#demo">Application <span aria-hidden="true">↓</span></a>
+          </div>
+        </section>
+      </div>
     </header>
     <section class="article" id="reconstruction">
       <div class="intro">
         <div class="eyebrow">Interactive reconstruction</div>
         <h2>Video to motion</h2>
-        <p>Watch the wearer’s movements from any angle. The blue surface shows SeeMo’s prediction. The orange skeleton shows ground truth in the same coordinates.</p>
+        <p>Orbit the scene to compare SeeMo’s <strong class="prediction-key">prediction</strong> with <strong class="reference-key">ground truth</strong>. We use the measured camera path and point cloud only to display the result. SeeMo takes just the video and body shape as input.</p>
       </div>
       <div class="clip-picker scenes" role="group" aria-label="Interactive recordings">
         <button disabled data-scene="kitchen" aria-pressed="true">Kitchen</button>
@@ -123,6 +144,13 @@
         </div>
       </div>
       <div class="scale">0 <i></i> 30+ cm <span>Pelvis-relative joint error</span></div>
+      <div id="language">
+        <div class="eyebrow">Video + text → motion</div>
+        <h3>How text resolves ambiguity</h3>
+        <p>A first-person video can show a hand reaching forward while leaving it unclear whether the wearer is seated or standing. The motion generator retains its ability to follow text, so a caption can resolve the ambiguity <strong>without further training</strong>. On NymeriaPlus, adding ground-truth captions to the same checkpoint reduces per-frame aligned pose error from <strong>5.92 to 4.81 cm</strong>.</p>
+        <a href="assets/resolve_ambiguity.jpg"><img class="method example" loading="lazy" src="assets/resolve_ambiguity.jpg" alt="In the first example the video-only prediction sits, while the prediction with a caption stands and reaches as in the reference."></a>
+        <p class="note">In the top row, only the wearer’s arm is visible. Adding a caption corrects the seated prediction in red to a standing reach in green, closer to the recorded pose in blue.</p>
+      </div>
     </section>
     <section class="article" id="generation">
       <div class="intro">
@@ -151,26 +179,28 @@
       <div class="intro">
         <div class="eyebrow">Architecture</div>
         <h2>How SeeMo works</h2>
-        <p>When you sit down, the table rises in your field of view. That same change in perspective can reveal that you sat down, even if your legs never enter the frame.</p>
+        <p>When you sit down, the table rises in your field of view. That same change in perspective can reveal that you sat down, even if your legs never enter the frame. We train the same bridges to make both predictions.</p>
       </div>
       <a href="assets/method.png"><img class="method" src="assets/method.png" loading="lazy" alt="SeeMo architecture. Seven Visuomotor Bridges connect the frozen Cosmos3-Edge video generator and motion generator through temporally aligned joint attention. Open full-size figure."></a>
-      <p>We adapt Cosmos3-Edge to first-person video and pretrain a motion generator on BONES-SEED and NymeriaPlus. We then freeze both generators and train seven <strong>Visuomotor Bridges</strong> to exchange information through joint attention.</p>
-      <p><strong>Temporally Local Grouped Attention</strong> pairs the first video latent with the first pose, then each subsequent latent with four motion frames. Each group attends locally while the generators handle longer sequences. In the paper’s attention benchmark, this runs 3.59× faster than dense masked attention.</p>
+      <p>We adapt Cosmos3-Edge to first-person video and pretrain a motion generator on BONES-SEED and NymeriaPlus. Then we freeze both generators. Only seven <strong>Visuomotor Bridges</strong> learn from paired video and motion, with no captions or camera trajectories during bridge training.</p>
+      <p><strong>How do the bridges work?</strong> To predict video, the bridges let the video generator use the supplied motion. To reconstruct motion, the same bridges let the motion generator use the recorded video. Each bridge uses joint attention so both generators can draw on their own features and each other’s.</p>
+      <p><strong>Temporally Local Grouped Attention</strong> connects the first video latent to the first pose, then each subsequent latent to four motion frames. This lets the bridges match changes in the wearer’s view to the movement at that moment, while the generators model the longer sequence.</p>
     </section>
     <section class="article" id="results">
       <div class="intro">
         <div class="eyebrow">NymeriaPlus</div>
         <h2>Results</h2>
-        <p>We evaluated 11,677 clips from 71 held-out recordings. Each clip contains 97 frames at 20 fps. Lower scores are better in both tables.</p>
+        <p>We evaluated 11,677 clips from 71 held-out recordings. Each clip contains 97 frames at 20 fps. GT denotes ground truth. Lower scores are better in both tables.</p>
       </div>
       <div class="tables">
         <table>
           <caption>3D motion reconstruction</caption>
           <thead><tr><th>Method and input</th><th>PA-MPJPE</th></tr></thead>
           <tbody>
-            <tr><td>UniEgoMotion · video + true camera</td><td>6.34 cm</td></tr>
+            <tr><td>UniEgoMotion · video</td><td>7.67 cm</td></tr>
+            <tr><td>UniEgoMotion · video + GT trajectory</td><td>6.34 cm</td></tr>
             <tr><td>SeeMo · video</td><td>5.92 cm</td></tr>
-            <tr><td>SeeMo · video + text</td><td>4.81 cm</td></tr>
+            <tr><td>SeeMo · video + GT text</td><td>4.81 cm</td></tr>
           </tbody>
         </table>
         <table>
@@ -183,12 +213,10 @@
           </tbody>
         </table>
       </div>
-      <h3>Reconstructing motion with and without text</h3>
-      <p>SeeMo reduces local joint error by <strong>6.6%</strong> compared with UniEgoMotion using ground-truth cameras. PA-MPJPE aligns each frame before measuring pose error. UniEgoMotion still estimates global position more accurately with those cameras.</p>
-      <a href="assets/resolve_ambiguity.jpg"><img class="method example" loading="lazy" src="assets/resolve_ambiguity.jpg" alt="In the first example the video-only prediction sits, while the prediction with a caption stands and reaches as in the reference."></a>
-      <p class="note">In the top row, only the wearer’s arm is visible. Adding a caption corrects the seated prediction in red to a standing reach in green, closer to the recorded pose in blue.</p>
-      <h3>Generating the wearer’s view</h3>
-      <p>For video generation, SeeMo reduces Fréchet Video Distance (FVD) by <strong>28.9%</strong> relative to EgoControl. The wearer’s poses alone cannot tell us how other people will move or what lies outside the initial view.</p>
+      <h3>Local pose and global position</h3>
+      <p>PA-MPJPE aligns each frame before measuring joint error. SeeMo recovers local poses more accurately than UniEgoMotion even when UniEgoMotion receives the measured camera path. That path still helps UniEgoMotion estimate the wearer’s global position more accurately.</p>
+      <h3 id="video-results">Generating the wearer’s view</h3>
+      <p>SeeMo achieves the lowest Fréchet Video Distance (FVD) among the methods tested. In the examples below, watch how the generated hands follow the input motion as they enter and leave the frame.</p>
       <a href="assets/video_qualitative.jpg"><img class="method example" loading="lazy" src="assets/video_qualitative.jpg" alt="Recorded frames, EgoControl and SeeMo outputs above the input poses. Red boxes identify hand-motion errors in EgoControl."></a>
       <p class="note">Both models receive the same starting image and body motion. Compare the hands with the poses along the bottom. Red boxes highlight mismatches in EgoControl.</p>
     </section>
@@ -196,50 +224,27 @@
       <div class="intro">
         <div class="eyebrow">Application</div>
         <h2>Video-guided motion generation</h2>
-        <p>Tell SeeMo to walk forward and then sit down. It generates a first-person video, reconstructs the motion and moves a virtual head camera through the room. The last rendered frame starts the next action.</p>
+        <p>SeeMo turns an image and a prompt into first-person video, then uses the video and prompt to reconstruct motion in 3D. We render the scene from the wearer’s final head pose to start the next action.</p>
       </div>
-      <div id="player">
-        <div class="views">
-          <div id="room">
-            <div id="scene"></div>
-            <video id="fallback" controls playsinline preload="none" hidden src="assets/rollout-overview.mp4" poster="assets/rollout-overview.jpg"></video>
-            <button id="load">Explore in 3D</button>
-            <div id="options" hidden>
-              <button id="mode" aria-pressed="false">Skeleton</button>
-              <button id="reset">Reset view</button>
-            </div>
+      <div id="flow">
+        <div class="flow-tools">
+          <div class="flow-samples" role="group" aria-label="Application example">
+            <button aria-pressed="true">Walk &amp; stretch</button>
+            <button aria-pressed="false">Walk to the TV</button>
+            <button aria-pressed="false">Walk &amp; wave</button>
+            <button aria-pressed="false">Explore the lounge</button>
           </div>
-          <div id="feeds">
-            <figure><canvas width="256" height="256" aria-label="Generated first-person video"></canvas><figcaption>Generated video</figcaption></figure>
-            <figure><canvas width="256" height="256" aria-label="Scene rendered from the reconstructed head pose"></canvas><figcaption>Head camera replay</figcaption></figure>
+          <div class="flow-actions">
+            <button class="enlarge" id="flow-expand" aria-label="Expand recording" title="Expand recording" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+            </button>
           </div>
         </div>
-        <video id="video" muted playsinline preload="auto" hidden></video>
-        <div class="controls">
-          <button id="play" disabled>Play</button>
-          <input id="seek" type="range" min="0" max="193" value="0" aria-label="Replay frame" disabled>
-          <output id="time">0.00 s</output>
-          <button id="walk" aria-pressed="true" disabled>Walk</button>
-          <button id="sit" aria-pressed="false" disabled>Sit</button>
+        <div class="flow-stage">
+          <video id="flow-recording" muted playsinline controls preload="none" poster="assets/supplement/rollout-1.jpg?v=4" src="assets/supplement/rollout-1.mp4?v=4" aria-label="Walk &amp; stretch"></video>
         </div>
       </div>
-      <p id="status" role="status">Use Play to compare the two camera views, or watch the recorded walk.</p>
-      <div class="reel rollout" data-reel="rollout" role="group" aria-label="More scenes">
-        <div class="reel-heading"><h3>More scenes</h3>
-          <div class="switch"><button class="prev" aria-label="Previous example">←</button><output></output><button class="next" aria-label="Next example">→</button></div>
-        </div>
-        <p>Follow the prompt, generated view and reconstructed movement as each action unfolds in a 3D Gaussian splat scene.</p>
-        <div class="film">
-          <div class="labels"></div>
-          <video muted loop playsinline controls preload="none" poster="assets/supplement/rollout-1.jpg?v=4" src="assets/supplement/rollout-1.mp4?v=4" aria-label="More scenes"></video>
-        </div>
-        <div class="transport" hidden>
-          <button class="toggle" aria-label="Play">Play</button>
-          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Video position">
-          <span class="clock"></span>
-          <button class="enlarge" aria-label="Expand clip"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
-        </div>
-      </div>
+      <p class="info">Choose an example and press Play. Each recording follows the prompt, the generated view and the reconstructed motion, then shows how the final view becomes the next input.</p>
     </section>
     <section id="cite" class="article">
       <h2>Citation</h2>
@@ -253,7 +258,7 @@
     <section id="credits" class="article">
       <h2>Data credits</h2>
       <p><strong>Nymeria and NymeriaPlus.</strong> The first-person recordings, ground-truth motion, camera trajectories and point clouds on this page come from the <a href="https://github.com/facebookresearch/nymeria_dataset" target="_blank" rel="noopener">Nymeria and NymeriaPlus datasets</a> by Meta (<a href="https://arxiv.org/abs/2406.09905" target="_blank" rel="noopener">Ma et al., 2024</a>; <a href="https://arxiv.org/abs/2603.18496" target="_blank" rel="noopener">DeTone et al., 2026</a>), licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. We modified them: clips were trimmed, cropped and resized, point clouds were cropped, downsampled and colored, and some videos are combined with model outputs.</p>
-      <p><strong>Habitat-GS and InteriorGS.</strong> Rendered 3D scenes come from the scene dataset of <a href="https://github.com/zju3dv/habitat-gs" target="_blank" rel="noopener">Habitat-GS</a> (<a href="https://arxiv.org/abs/2604.12626" target="_blank" rel="noopener">Xia et al., 2026</a>), which includes scenes from <a href="https://github.com/manycore-research/InteriorGS" target="_blank" rel="noopener">InteriorGS</a> by SpatialVerse Research Team, Manycore Tech Inc. (2025). The room in the walk and sit example is an InteriorGS scene. This page shows renderings only and does not distribute the 3D scene files.</p>
+      <p><strong>Habitat-GS and InteriorGS.</strong> Rendered 3D scenes come from the scene dataset of <a href="https://github.com/zju3dv/habitat-gs" target="_blank" rel="noopener">Habitat-GS</a> (<a href="https://arxiv.org/abs/2604.12626" target="_blank" rel="noopener">Xia et al., 2026</a>), which includes scenes from <a href="https://github.com/manycore-research/InteriorGS" target="_blank" rel="noopener">InteriorGS</a> by SpatialVerse Research Team, Manycore Tech Inc. (2025). The four rooms in the application examples are InteriorGS scenes. This page shows renderings only and does not distribute the 3D scene files.</p>
     </section>
   </main>
   <footer><a href="#top">Back to top ↑</a></footer>

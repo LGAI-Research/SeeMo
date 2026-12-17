@@ -4,7 +4,7 @@ Project page for **See as I Move, Move as I See: World Modeling with Human Motio
 
 This repository contains the static project page only. To preview it locally, run `python3 -m http.server 8000` in this folder and open http://localhost:8000.
 
-Three.js, Spark, Manrope and the SOMA skin assets are included under their own licenses in `viewer/vendor` and `assets/soma`.
+Three.js, Manrope and the SOMA skin assets are included under their own licenses in `viewer/vendor` and `assets/soma`.
 
 ## Data credits
 

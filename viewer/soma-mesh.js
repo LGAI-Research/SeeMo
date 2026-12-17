@@ -3,7 +3,7 @@ import { SomaSkin, readSkinArrays } from './soma-skin.js';
 
 export async function loadSomaMesh() {
   const [description, binary] = await Promise.all([
-    fetch('assets/soma/skin.json'), fetch('assets/soma/skin.bin'),
+    fetch(new URL('../assets/soma/skin.json', import.meta.url)), fetch(new URL('../assets/soma/skin.bin', import.meta.url)),
   ]);
   if (!description.ok || !binary.ok) throw new Error('SOMA assets are missing. Run python3 scripts/prepare_soma.py.');
   const manifest = await description.json();

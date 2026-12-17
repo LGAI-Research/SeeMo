@@ -1,16 +1,7 @@
 {
   "three": "0.180.0",
-  "spark": "2.4.0",
   "source": "official npm package archives",
   "files": {
-    "spark/LICENSE": {
-      "bytes": 1088,
-      "sha256": "51829693e5dccd9ca1daa093991faac3aaa93238eb8fd5f5cb4130af85791d64"
-    },
-    "spark/dist/spark.module.js": {
-      "bytes": 2997944,
-      "sha256": "5ae86ab35d4ceb655db486dcc336299775bb314c280d7e5b39f64e4539f8e0e9"
-    },
     "three/LICENSE": {
       "bytes": 1081,
       "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
